@@ -1,0 +1,13 @@
+{
+  "name": "landing_d1_g0.5",
+  "start": 719,
+  "delay": 1,
+  "gain": 0.5,
+  "gated": false,
+  "frames": 1096,
+  "horizon_s": 21.92,
+  "first_abort": null,
+  "fall_s": null,
+  "valid_complete": true,
+  "rmse_observed_rad": 0.24427025962955284
+}

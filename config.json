@@ -1,0 +1,24 @@
+{
+  "checkpoint": "e24_0355000",
+  "clip": "shanshen_duosuomao_lean35kfs_pad2",
+  "friction": 0.6,
+  "window_frames": 20,
+  "post_frames": 20,
+  "train_delays": [
+    1
+  ],
+  "held_out_delay": 2,
+  "advance_fractions": [
+    0,
+    0.5,
+    1
+  ],
+  "selection": "Development only: minimize first safety/fall events, then mean event-window + recovery joint RMSE on common time support. Freeze gain before 2-cycle tests.",
+  "stages": {
+    "support": 320,
+    "turn": 665,
+    "landing": 719
+  },
+  "speed_threshold_rad_s": 1.5,
+  "secondary_holdout_cycles": 3
+}

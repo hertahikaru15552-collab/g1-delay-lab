@@ -1,0 +1,44 @@
+{
+  "unique_logs": 32,
+  "statistics_rows_checked": 42,
+  "video_frames": 900,
+  "video_s": 36.0,
+  "phase_events": {
+    "baseline": {
+      "right_load_gt_10N_s": 14.541,
+      "first_saturation_s": null,
+      "end_pelvis_height_m": 0.7838167214113472,
+      "waist_pitch_saturation_ms": 0
+    },
+    "landing_d2_g0": {
+      "right_load_gt_10N_s": 14.551,
+      "first_saturation_s": 14.64,
+      "end_pelvis_height_m": 0.7834733715873496,
+      "waist_pitch_saturation_ms": 39
+    },
+    "landing_d2_g1": {
+      "right_load_gt_10N_s": 14.545,
+      "first_saturation_s": null,
+      "end_pelvis_height_m": 0.7834707915503724,
+      "waist_pitch_saturation_ms": 0
+    },
+    "landing_d3_g0": {
+      "right_load_gt_10N_s": 14.557,
+      "first_saturation_s": 14.66,
+      "end_pelvis_height_m": 0.48835980550353536,
+      "waist_pitch_saturation_ms": 78
+    },
+    "landing_d4_g0": {
+      "right_load_gt_10N_s": 14.565,
+      "first_saturation_s": 14.583,
+      "end_pelvis_height_m": 0.4948986558251779,
+      "waist_pitch_saturation_ms": 80
+    },
+    "landing_d4_g1": {
+      "right_load_gt_10N_s": 14.552,
+      "first_saturation_s": 14.780000000000001,
+      "end_pelvis_height_m": 0.4932272645434209,
+      "waist_pitch_saturation_ms": 0
+    }
+  }
+}

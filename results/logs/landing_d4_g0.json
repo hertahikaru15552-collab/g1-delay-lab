@@ -1,0 +1,16 @@
+{
+  "name": "landing_d4_g0",
+  "start": 719,
+  "delay": 4,
+  "gain": 0,
+  "gated": false,
+  "frames": 748,
+  "horizon_s": 14.96,
+  "first_abort": [
+    727,
+    "tilt error 21 deg"
+  ],
+  "fall_s": 14.96,
+  "valid_complete": false,
+  "rmse_observed_rad": 0.287960927599051
+}

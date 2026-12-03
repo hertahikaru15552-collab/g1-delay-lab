@@ -1,0 +1,13 @@
+{
+  "name": "support_d2_g0",
+  "start": 320,
+  "delay": 2,
+  "gain": 0,
+  "gated": false,
+  "frames": 1096,
+  "horizon_s": 21.92,
+  "first_abort": null,
+  "fall_s": null,
+  "valid_complete": true,
+  "rmse_observed_rad": 0.24383693886659755
+}

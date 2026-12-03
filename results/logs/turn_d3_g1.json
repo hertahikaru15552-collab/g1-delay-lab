@@ -1,0 +1,13 @@
+{
+  "name": "turn_d3_g1",
+  "start": 665,
+  "delay": 3,
+  "gain": 1,
+  "gated": false,
+  "frames": 1096,
+  "horizon_s": 21.92,
+  "first_abort": null,
+  "fall_s": null,
+  "valid_complete": true,
+  "rmse_observed_rad": 0.24625997288685586
+}

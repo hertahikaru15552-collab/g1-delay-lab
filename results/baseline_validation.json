@@ -1,0 +1,8 @@
+{
+  "samples": 1096,
+  "qpos_columns": 36,
+  "max_abs_delta": 0.0,
+  "queue_tests": 4,
+  "upstream_rmse_rad": 0.2436064912313718,
+  "upstream_first_abort": null
+}
