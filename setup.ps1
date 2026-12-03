@@ -5,6 +5,9 @@ function Run([scriptblock]$Action) {
     & $Action
     if ($LASTEXITCODE -ne 0) { throw "Command failed ($LASTEXITCODE): $Action" }
 }
+Run { cmake -S . -B build }
+Run { cmake --build build --config Release }
+Run { cmake --install build --config Release --prefix . }
 if (-not (Test-Path "upstream/.git")) {
     Run { git clone --depth 1 --branch v1.1 https://github.com/NJU-R-L-Group-Embodied-Lab/SuperMimic-Repro-Sim2Real.git upstream }
 }

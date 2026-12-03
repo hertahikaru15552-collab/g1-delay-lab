@@ -5,3 +5,8 @@ __pycache__/
 upstream/
 unitree/
 results/logs/*.npz
+
+/build*/
+control.dll
+control.so
+control.dylib

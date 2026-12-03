@@ -1,25 +1,13 @@
 """Closed-loop experiments; simulation timestamps only, motor order from deploy_config.json."""
 from collections import defaultdict
 from dataclasses import dataclass
-from pathlib import Path
 
 import mujoco
 import numpy as np
 
 from contract import CKPT, CLIP, LOG, SPEC, gate, options, save_json
 
-class DelayLine:
-    """Latest eligible packet wins. A superseded command can never reappear."""
-    def __init__(self):
-        self.pending = []
-        self.active = -1
-
-    def step(self, tick, delay):
-        self.pending.append((tick + delay, tick))
-        ready = [source for arrival, source in self.pending if arrival <= tick]
-        self.active = max([self.active, *ready])
-        self.pending = [(a, s) for a, s in self.pending if a > tick and s > self.active]
-        return self.active
+from native_control import DelayLine, JointPD, reference_window
 
 def check_queue():
     def seq(ds):
@@ -35,13 +23,11 @@ class PreviewCore(gate.DeployCore):
     preview = 0.0
 
     def goal(self):
-        if self.preview == 0:
-            return super().goal()
-        idx = np.minimum(self.frame + 1 + np.arange(10) + self.preview, self.clip.num_frames - 1)
-        low = np.floor(idx).astype(int)
-        high = np.minimum(low + 1, self.clip.num_frames - 1)
-        w = (idx - low)[:, None]
-        return ((1-w)*self.clip.goal[low] + w*self.clip.goal[high]).reshape(-1)
+        if not hasattr(self, "_native_table") or self._goal_source is not self.clip.goal:
+            self._goal_source = self.clip.goal
+            self._native_table = np.ascontiguousarray(self.clip.goal, dtype=float)
+        values = reference_window(self._native_table, self.frame, self.preview)
+        return values.astype(self.clip.goal.dtype, copy=False) if self.preview == 0 else values
 
 @dataclass(frozen=True)
 class Trial:
@@ -68,9 +54,9 @@ def rollout(trial):
     pose = np.clip(clip.joint_pos[0], cfg.soft_lower, cfg.soft_upper)
     rob.set_state(raw["root_pos"][0], raw["root_quat_wxyz"][0], pose)
     rob.place_on_ground()
-    pd = gate.PDSim(rob, cfg, cfg.effort_limit)
-    pd.imu = gate.make_imu(rob, opt)
-    pd.command(pose, 0, cfg.kp, cfg.kd.copy())
+    pd = JointPD(cfg)
+    imu = gate.make_imu(rob, opt)
+    ctrlrange = model.actuator_ctrlrange[rob.act, 1]
     core = PreviewCore(cfg, gate.load_policy(CKPT), clip, gate.safety(opt))
     step_ms = int(round(cfg.control_dt/model.opt.timestep))
     assert step_ms == 20 and np.isclose(model.opt.timestep, .001)
@@ -92,7 +78,7 @@ def rollout(trial):
     fall_time = None
     for k in range(clip.num_frames-1):
         q,dq,gyro,quat = rob.state()
-        obs_gyro,obs_quat = pd.imu.observe(gyro,quat,k)
+        obs_gyro,obs_quat = imu.observe(gyro,quat,k)
         inside = trial.start <= k < trial.start + width
         delay = trial.delay if inside else 0
         core.preview = delay * trial.gain * enable_preview
@@ -104,11 +90,12 @@ def rollout(trial):
                abort=result.abort or "")
         source = queue.step(k, delay)
         target = pose if source < 0 else log["issued"][source]
-        pd.command(target, 0)
         record(src=source, t_source=source*.02, applied=target)
         for sub in range(step_ms):
-            tau_des = cfg.kp*(target-rob.jq()) - cfg.kd*rob.jdq()
-            pd.step_ms(record=False)
+            pd.compute(target, rob.jq(), rob.jdq())
+            rob.set_ctrl(pd.command)
+            imu.integrate(rob.d.qvel[rob.fv+3:rob.fv+6], model.opt.timestep)
+            mujoco.mj_step(model, rob.d)
             contact = rob.d.contact
             feet = [False,False]
             normal = np.zeros(2)
@@ -123,7 +110,7 @@ def rollout(trial):
             # MuJoCo contact / body transforms refer to the solve at t_pd; qpos below is post-integration.
             body_z = rob.d.xmat[torso,8]
             record(t_pd=(k*step_ms+sub)*.001, contact=feet, foot_normal=normal.astype("f4"), torque=rob.d.qfrc_actuator[rob.dadr].astype("f4"),
-                   torque_des=tau_des.astype("f4"), torque_pd=pd.tau_prev.astype("f4"), torso_deg=np.degrees(np.arccos(np.clip(body_z,-1,1))))
+                   torque_des=pd.desired.astype("f4"), torque_pd=pd.command.astype("f4"), torso_deg=np.degrees(np.arccos(np.clip(body_z,-1,1))))
         qpost = rob.jq()
         err = qpost - clip.joint_pos[k+1]
         errors.append(err)
@@ -133,7 +120,7 @@ def rollout(trial):
             fall_time = (k+1)*.02
             break
     log["joint_names"] = cfg.joint_names
-    log["torque_limit"] = np.minimum(cfg.effort_limit, pd.ctrlrange)
+    log["torque_limit"] = np.minimum(cfg.effort_limit, ctrlrange)
     log["saturated"] = np.abs(log["torque"]) >= (log["torque_limit"]-1e-4)
     log["ref_goal_table"] = clip.goal
     log["ref_pelvis_gravity"] = clip.proj_grav
@@ -142,6 +129,3 @@ def rollout(trial):
                fall_s=fall_time, valid_complete=fall_time is None and not aborts, rmse_observed_rad=gate.rms(np.asarray(errors)))
     save_json(LOG / (trial.name+".json"), row)
     return row
-
-
-
